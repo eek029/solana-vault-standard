@@ -678,6 +678,53 @@ export class CreditVault {
       .rpc();
   }
 
+  /**
+   * Update the minimum deposit ticket size (authority-only governance param).
+   * Maps to the `set_minimum_investment` instruction — exclusive to SVS-11.
+   */
+  async setMinimumInvestment(
+    authority: PublicKey,
+    newMinimum: BN,
+  ): Promise<string> {
+    return this.program.methods
+      .setMinimumInvestment(newMinimum)
+      .accountsPartial({
+        authority,
+        vault: this.vault,
+      })
+      .rpc();
+  }
+
+  /**
+   * Collect accrued management fees via dilutive share minting.
+   * Requires `modules` feature and an initialised FeeConfig.
+   *
+   * @param manager            The vault manager's public key.
+   * @param feeCollector       Token-2022 shares ATA of the fee recipient.
+   * @param navOracle          The vault's current NAV oracle account.
+   * @param feeConfigAddress   PDA of the FeeConfig (seed: ["fee_config", vault]).
+   * @param sharesMintAddress  PDA of the shares mint (seed: ["shares", vault]).
+   */
+  async collectManagementFee(
+    manager: PublicKey,
+    feeCollector: PublicKey,
+    navOracle: PublicKey,
+    feeConfigAddress: PublicKey,
+    sharesMintAddress: PublicKey,
+  ): Promise<string> {
+    return this.program.methods
+      .collectManagementFee()
+      .accountsPartial({
+        manager,
+        vault: this.vault,
+        feeConfig: feeConfigAddress,
+        sharesMint: sharesMintAddress,
+        feeCollector,
+        navOracle,
+      })
+      .rpc();
+  }
+
   // ============ View Helpers ============
 
   async totalAssets(): Promise<BN> {

@@ -61,7 +61,6 @@ pub struct RequestDeposit<'info> {
 
     pub asset_token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
-    pub clock: Sysvar<'info, Clock>,
 }
 
 pub fn handler(ctx: Context<RequestDeposit>, amount: u64) -> Result<()> {
@@ -78,11 +77,12 @@ pub fn handler(ctx: Context<RequestDeposit>, amount: u64) -> Result<()> {
         VaultError::DepositTooSmall
     );
 
+    let clock = Clock::get()?;
     validate_attestation(
         &ctx.accounts.attestation.to_account_info(),
         vault,
         &ctx.accounts.investor.key(),
-        &ctx.accounts.clock,
+        &clock,
     )?;
 
     require!(
@@ -133,7 +133,7 @@ pub fn handler(ctx: Context<RequestDeposit>, amount: u64) -> Result<()> {
     request.amount_locked = amount;
     request.shares_claimable = 0;
     request.status = RequestStatus::Pending;
-    request.requested_at = ctx.accounts.clock.unix_timestamp;
+    request.requested_at = clock.unix_timestamp;
     request.fulfilled_at = 0;
     request.bump = ctx.bumps.investment_request;
 

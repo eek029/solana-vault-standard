@@ -14,9 +14,12 @@ pub mod reject_redeem;
 pub mod repay;
 pub mod request_deposit;
 pub mod request_redeem;
+pub mod set_minimum_investment;
 
 #[cfg(feature = "modules")]
 pub mod module_admin;
+#[cfg(feature = "modules")]
+pub mod collect_management_fee;
 
 #[allow(ambiguous_glob_reexports)]
 pub use admin::*;
@@ -50,7 +53,12 @@ pub use repay::*;
 pub use request_deposit::*;
 #[allow(ambiguous_glob_reexports)]
 pub use request_redeem::*;
+#[allow(ambiguous_glob_reexports)]
+pub use set_minimum_investment::*;
 
+#[cfg(feature = "modules")]
+#[allow(ambiguous_glob_reexports)]
+pub use collect_management_fee::*;
 #[cfg(feature = "modules")]
 #[allow(ambiguous_glob_reexports)]
 pub use module_admin::*;

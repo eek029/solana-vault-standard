@@ -5,7 +5,7 @@ use anchor_spl::token_interface::{
 
 use crate::constants::VAULT_SEED;
 use crate::error::VaultError;
-use crate::events::DrawDown as DrawDownEvent;
+use crate::events::DrawDownEvent;
 use crate::state::CreditVault;
 
 #[derive(Accounts)]
@@ -38,10 +38,22 @@ pub struct DrawDown<'info> {
     pub asset_token_program: Interface<'info, TokenInterface>,
 }
 
+/// Draw down capital from the vault to deploy into a credit position.
+///
+/// IMPORTANT: `total_assets` is intentionally NOT decremented. The drawn-down
+/// capital still "belongs" to the fund economically — it has merely changed
+/// custody to the borrower. The NAV oracle reflects this off-chain credit
+/// position at mark-to-market. When the borrower repays, `repay` increments
+/// `total_assets` to capture the realised yield.
+///
+/// The emitted event includes a `remaining_liquidity` field for superior
+/// on-chain traceability of available liquidity vs. deployed capital.
 pub fn handler(ctx: Context<DrawDown>, amount: u64) -> Result<()> {
     require!(!ctx.accounts.vault.paused, VaultError::VaultPaused);
     require!(amount > 0, VaultError::ZeroAmount);
 
+    // Free liquidity = on-chain balance minus amounts already committed to
+    // pending/approved deposits (those are earmarked and must not be lent out).
     let available = ctx
         .accounts
         .deposit_vault
@@ -76,10 +88,16 @@ pub fn handler(ctx: Context<DrawDown>, amount: u64) -> Result<()> {
         ctx.accounts.asset_mint.decimals,
     )?;
 
+    // remaining_liquidity after this draw-down for superior traceability.
+    let remaining_liquidity = available
+        .checked_sub(amount)
+        .ok_or(VaultError::MathOverflow)?;
+
     emit!(DrawDownEvent {
         vault: ctx.accounts.vault.key(),
         amount,
         destination: ctx.accounts.destination.key(),
+        remaining_liquidity,
     });
 
     Ok(())

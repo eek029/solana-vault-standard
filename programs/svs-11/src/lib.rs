@@ -127,6 +127,14 @@ pub mod svs_11 {
         instructions::admin::set_manager_handler(ctx, new_manager)
     }
 
+    /// Update the minimum investment threshold.
+    pub fn set_minimum_investment(
+        ctx: Context<SetMinimumInvestment>,
+        new_minimum: u64,
+    ) -> Result<()> {
+        instructions::set_minimum_investment::handler(ctx, new_minimum)
+    }
+
     /// Update the attestation configuration (attester and attestation program).
     pub fn update_attester(
         ctx: Context<UpdateAttester>,
@@ -170,6 +178,11 @@ pub mod svs_11 {
             management_fee_bps,
             performance_fee_bps,
         )
+    }
+
+    #[cfg(feature = "modules")]
+    pub fn collect_management_fee(ctx: Context<CollectManagementFee>) -> Result<()> {
+        instructions::collect_management_fee::collect_management_fee_handler(ctx)
     }
 
     #[cfg(feature = "modules")]

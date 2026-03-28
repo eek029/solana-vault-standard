@@ -92,7 +92,6 @@ pub struct ApproveRedeem<'info> {
     pub asset_token_program: Interface<'info, TokenInterface>,
     pub token_2022_program: Program<'info, Token2022>,
     pub system_program: Program<'info, System>,
-    pub clock: Sysvar<'info, Clock>,
 }
 
 pub fn handler(ctx: Context<ApproveRedeem>) -> Result<()> {
@@ -102,17 +101,19 @@ pub fn handler(ctx: Context<ApproveRedeem>) -> Result<()> {
         VaultError::AccountFrozen
     );
 
+    let clock = Clock::get()?;
+
     validate_attestation(
         &ctx.accounts.attestation.to_account_info(),
         &ctx.accounts.vault,
         &ctx.accounts.investor.key(),
-        &ctx.accounts.clock,
+        &clock,
     )?;
 
     let price = read_and_validate_oracle(
         &ctx.accounts.nav_oracle.to_account_info(),
         &ctx.accounts.vault,
-        &ctx.accounts.clock,
+        &clock,
     )?;
 
     let vault = &ctx.accounts.vault;
@@ -194,7 +195,7 @@ pub fn handler(ctx: Context<ApproveRedeem>) -> Result<()> {
     let request = &mut ctx.accounts.redemption_request;
     request.status = RequestStatus::Approved;
     request.assets_claimable = net_assets;
-    request.fulfilled_at = ctx.accounts.clock.unix_timestamp;
+    request.fulfilled_at = clock.unix_timestamp;
 
     let vault = &mut ctx.accounts.vault;
     vault.total_assets = vault

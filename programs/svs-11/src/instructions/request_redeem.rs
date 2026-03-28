@@ -29,7 +29,7 @@ pub struct RequestRedeem<'info> {
         seeds = [VAULT_SEED, vault.asset_mint.as_ref(), &vault.vault_id.to_le_bytes()],
         bump = vault.bump,
     )]
-    pub vault: Account<'info, CreditVault>,
+    pub vault: Box<Account<'info, CreditVault>>,
 
     #[account(
         init,
@@ -38,24 +38,24 @@ pub struct RequestRedeem<'info> {
         seeds = [REDEMPTION_REQUEST_SEED, vault.key().as_ref(), investor.key().as_ref()],
         bump,
     )]
-    pub redemption_request: Account<'info, RedemptionRequest>,
+    pub redemption_request: Box<Account<'info, RedemptionRequest>>,
 
     #[account(constraint = shares_mint.key() == vault.shares_mint)]
-    pub shares_mint: InterfaceAccount<'info, Mint>,
+    pub shares_mint: Box<InterfaceAccount<'info, Mint>>,
 
     #[account(
         mut,
         constraint = investor_shares_account.mint == vault.shares_mint,
         constraint = investor_shares_account.owner == investor.key(),
     )]
-    pub investor_shares_account: InterfaceAccount<'info, TokenAccount>,
+    pub investor_shares_account: Box<InterfaceAccount<'info, TokenAccount>>,
 
     #[account(
         mut,
         seeds = [REDEMPTION_ESCROW_SEED, vault.key().as_ref()],
         bump = vault.redemption_escrow_bump,
     )]
-    pub redemption_escrow: InterfaceAccount<'info, TokenAccount>,
+    pub redemption_escrow: Box<InterfaceAccount<'info, TokenAccount>>,
 
     /// CHECK: Attestation validated in handler via validate_attestation
     pub attestation: UncheckedAccount<'info>,
@@ -69,7 +69,6 @@ pub struct RequestRedeem<'info> {
 
     pub token_2022_program: Program<'info, Token2022>,
     pub system_program: Program<'info, System>,
-    pub clock: Sysvar<'info, Clock>,
 }
 
 pub fn handler(ctx: Context<RequestRedeem>, shares: u64) -> Result<()> {
@@ -80,7 +79,7 @@ pub fn handler(ctx: Context<RequestRedeem>, shares: u64) -> Result<()> {
         &ctx.accounts.attestation.to_account_info(),
         &ctx.accounts.vault,
         &ctx.accounts.investor.key(),
-        &ctx.accounts.clock,
+        &Clock::get()?,
     )?;
 
     require!(
@@ -126,7 +125,7 @@ pub fn handler(ctx: Context<RequestRedeem>, shares: u64) -> Result<()> {
     request.shares_locked = shares;
     request.assets_claimable = 0;
     request.status = RequestStatus::Pending;
-    request.requested_at = ctx.accounts.clock.unix_timestamp;
+    request.requested_at = Clock::get()?.unix_timestamp;
     request.fulfilled_at = 0;
     request.bump = ctx.bumps.redemption_request;
 

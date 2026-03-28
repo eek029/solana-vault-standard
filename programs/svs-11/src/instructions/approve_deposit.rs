@@ -48,7 +48,6 @@ pub struct ApproveDeposit<'info> {
     )]
     pub frozen_check: UncheckedAccount<'info>,
 
-    pub clock: Sysvar<'info, Clock>,
 }
 
 pub fn handler(ctx: Context<ApproveDeposit>) -> Result<()> {
@@ -58,17 +57,18 @@ pub fn handler(ctx: Context<ApproveDeposit>) -> Result<()> {
         VaultError::AccountFrozen
     );
 
+    let clock = Clock::get()?;
     validate_attestation(
         &ctx.accounts.attestation.to_account_info(),
         &ctx.accounts.vault,
         &ctx.accounts.investor.key(),
-        &ctx.accounts.clock,
+        &clock,
     )?;
 
     let price = read_and_validate_oracle(
         &ctx.accounts.nav_oracle.to_account_info(),
         &ctx.accounts.vault,
-        &ctx.accounts.clock,
+        &clock,
     )?;
 
     let vault = &ctx.accounts.vault;
@@ -102,7 +102,7 @@ pub fn handler(ctx: Context<ApproveDeposit>) -> Result<()> {
     let request = &mut ctx.accounts.investment_request;
     request.status = RequestStatus::Approved;
     request.shares_claimable = shares;
-    request.fulfilled_at = ctx.accounts.clock.unix_timestamp;
+    request.fulfilled_at = clock.unix_timestamp;
 
     // Move assets from pending → approved bucket.
     // total_assets and total_shares are updated at claim time after the mint CPI.

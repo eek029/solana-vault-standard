@@ -29,7 +29,6 @@ pub struct FreezeAccount<'info> {
     pub frozen_account: Account<'info, FrozenAccount>,
 
     pub system_program: Program<'info, System>,
-    pub clock: Sysvar<'info, Clock>,
 }
 
 pub fn freeze_handler(ctx: Context<FreezeAccount>) -> Result<()> {
@@ -37,7 +36,7 @@ pub fn freeze_handler(ctx: Context<FreezeAccount>) -> Result<()> {
     frozen.investor = ctx.accounts.investor.key();
     frozen.vault = ctx.accounts.vault.key();
     frozen.frozen_by = ctx.accounts.manager.key();
-    frozen.frozen_at = ctx.accounts.clock.unix_timestamp;
+    frozen.frozen_at = Clock::get()?.unix_timestamp;
     frozen.bump = ctx.bumps.frozen_account;
 
     emit!(AccountFrozenEvent {

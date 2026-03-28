@@ -13,6 +13,7 @@ pub struct Repay<'info> {
     pub manager: Signer<'info>,
 
     #[account(
+        mut,
         has_one = manager,
         seeds = [VAULT_SEED, vault.asset_mint.as_ref(), &vault.vault_id.to_le_bytes()],
         bump = vault.bump,
@@ -38,6 +39,14 @@ pub struct Repay<'info> {
     pub asset_token_program: Interface<'info, TokenInterface>,
 }
 
+/// Repay borrowed capital + yield back to the vault.
+///
+/// The `amount` parameter is the TOTAL amount being returned (principal + interest).
+/// `total_assets` is updated unconditionally: this correctly accounts for both
+/// plain principal repayment and for any yield accrued while the capital was deployed.
+/// The NAV oracle reflects the mark-to-market price at a point in time; the actual
+/// yield realised on repayment is what increases `total_assets` and thus NAV for
+/// existing share-holders.
 pub fn handler(ctx: Context<Repay>, amount: u64) -> Result<()> {
     require!(amount > 0, VaultError::ZeroAmount);
     require!(!ctx.accounts.vault.paused, VaultError::VaultPaused);
@@ -56,8 +65,18 @@ pub fn handler(ctx: Context<Repay>, amount: u64) -> Result<()> {
         ctx.accounts.asset_mint.decimals,
     )?;
 
+    // Update total_assets to reflect the repaid capital + any yield.
+    // When the manager drew down, total_assets was NOT decremented (capital
+    // remained "in" the vault — just deployed). On repayment we add the full
+    // `amount`, capturing any accrued interest as NAV appreciation.
+    let vault = &mut ctx.accounts.vault;
+    vault.total_assets = vault
+        .total_assets
+        .checked_add(amount)
+        .ok_or(VaultError::MathOverflow)?;
+
     emit!(Repayment {
-        vault: ctx.accounts.vault.key(),
+        vault: vault.key(),
         amount,
     });
 

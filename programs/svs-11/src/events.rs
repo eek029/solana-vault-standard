@@ -93,10 +93,13 @@ pub struct Repayment {
 }
 
 #[event]
-pub struct DrawDown {
+pub struct DrawDownEvent {
     pub vault: Pubkey,
     pub amount: u64,
     pub destination: Pubkey,
+    /// Free liquidity remaining in the deposit vault after this draw-down.
+    /// Provides on-chain traceability of deployed vs. available capital.
+    pub remaining_liquidity: u64,
 }
 
 #[event]
@@ -165,4 +168,22 @@ pub struct OracleConfigUpdated {
 pub struct ModuleConfigChanged {
     pub vault: Pubkey,
     pub config_type: u8,
+}
+
+#[event]
+pub struct ManagementFeeCollected {
+    pub vault: Pubkey,
+    /// Lamport-equivalent asset fee charged (in vault asset decimals).
+    pub fee_assets: u64,
+    /// Freshly minted shares delivered to the fee collector.
+    pub fee_shares: u64,
+    /// Unix timestamp when this fee was collected.
+    pub collected_at: i64,
+}
+
+#[event]
+pub struct MinimumInvestmentUpdated {
+    pub vault: Pubkey,
+    pub old_minimum: u64,
+    pub new_minimum: u64,
 }

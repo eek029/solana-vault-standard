@@ -20,7 +20,7 @@ modules = ["svs-module-hooks", "svs-fees", "svs-caps", "svs-locks", "svs-access"
 
 [dependencies]
 anchor-lang = { version = "0.31.1" }
-anchor-spl = { version = "0.31.1", features = ["token", "associated_token", "metadata"] }
+anchor-spl = { version = "0.31.1", features = ["token", "token_2022", "associated_token", "metadata"] }
 spl-token-2022 = "6.0.0"
 svs-oracle = { path = "../../modules/svs-oracle" }
 svs-fees = { path = "../../modules/svs-fees", optional = true }
